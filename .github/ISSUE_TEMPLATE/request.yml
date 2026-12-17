@@ -1,0 +1,47 @@
+name: Team workflow request
+description: Describe a repeatable subscription test or a release blocker. Public and nonbinding.
+title: "[Workflow] "
+body:
+  - type: markdown
+    attributes:
+      value: "Public discussion. Do not include contact details, credentials, production payloads, account identifiers or customer data. No order or support agreement is created."
+  - type: dropdown
+    id: need
+    attributes:
+      label: Which recurring check is missing?
+      options:
+        - Compare builds before shipping
+        - Catch retry or ordering errors
+        - Check cancellation and expiry
+        - Export review evidence
+        - Other synthetic contract
+    validations:
+      required: true
+  - type: dropdown
+    id: cadence
+    attributes:
+      label: Expected frequency
+      options:
+        - Each pull request
+        - Each release
+        - Periodic review
+        - One-time evaluation
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: What should pass and what should fail?
+      description: Synthetic description only. Describe the expected behavior and current gap.
+    validations:
+      required: true
+  - type: dropdown
+    id: interest
+    attributes:
+      label: Intended use
+      options:
+        - Developer feedback
+        - Team evaluation
+        - Interested in a future paid team edition
+    validations:
+      required: true

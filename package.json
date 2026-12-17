@@ -1,0 +1,27 @@
+{
+  "name": "@sayod111/contract-guard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline subscription webhook regression checks for synthetic fixtures",
+  "type": "module",
+  "exports": "./guard.mjs",
+  "bin": {
+    "sayod-contract-guard": "./cli.mjs"
+  },
+  "files": [
+    "guard.mjs",
+    "cli.mjs",
+    "test.mjs",
+    "README.md",
+    "LICENSE",
+    "contract-guard.html"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": "github:sayod111/contract-guard"
+}

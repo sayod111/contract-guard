@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P0jEX92jN/xhVGt/2gQ+9xe5fph6bgqrKfU2Q1XeuMQ='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Contract Guard · Subscription webhook tests | SAYOD 111</title>
+<meta name="description" content="Test subscription webhooks for duplicate access, cancelled renewals and refunds arriving before payment. Runs entirely in your browser with synthetic data.">
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#122e32;--muted:#4d6769;--green:#09654e;--line:#cfdbd7;--paper:#f4f6f2;--mono:Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+main,nav,footer{width:min(1170px,93%);margin:auto}header{border-bottom:1px solid var(--line);background:white}
+nav,.bar,.tags{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{min-height:68px;padding:12px 0}.brand{font-weight:850;letter-spacing:.06em}.brand span{border-left:1px solid var(--line);margin-left:15px;padding-left:15px;font-weight:500;font-size:.83rem;letter-spacing:0}a{color:var(--green);font-weight:650;text-underline-offset:4px}
+nav a{font-size:14px}.hero{padding:34px 0 24px}.eyebrow{font:bold 12px var(--mono);text-transform:uppercase;color:var(--green);letter-spacing:1.4px}h1{font-size:clamp(36px,5vw,60px);letter-spacing:-.05em;line-height:1.12;margin:7px 0 12px}p{margin:5px 0 12px;color:var(--muted)}.hero p{max-width:780px;font-size:18px}.tags{justify-content:flex-start;font-size:14px;color:var(--muted)}.tags span:first-child{color:var(--green);font-weight:bold}
+button,select{font:inherit;font-size:14px;font-weight:650;cursor:pointer;border:1px solid #a9bfba;border-radius:7px;background:white;color:var(--ink);padding:10px 14px}button:hover,select:hover{border-color:var(--green);background:#f2f7f4}button:disabled{opacity:.45;cursor:default}.primary,.primary:hover{background:var(--green);color:white;border-color:var(--green);padding-inline:23px}.primary:hover{background:#0b503f}button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e29832;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1.12fr;gap:18px;align-items:start}section{border:1px solid var(--line);border-radius:13px;background:#fff;padding:22px;min-width:0}h2{font-size:20px;letter-spacing:-.025em;margin:0}h3{font-size:15px;margin:18px 0 6px}.editor select{width:100%;padding:10px 7px;margin-top:13px}textarea{display:block;color:#d9f8e9;background:#102b30;tab-size:2;width:100%;font:14px/1.53 var(--mono);resize:vertical;padding:16px;border:0;border-radius:9px;margin:12px 0;min-height:260px;height:327px;white-space:pre;overflow:auto}label,small,.hint{font-size:13px;color:var(--muted)}input{accent-color:var(--green)}.hint{margin:9px 0 0}.results{min-height:545px}.pill{padding:7px 12px;border-radius:6px;font:700 14px var(--mono);background:#e5eeed}.PASS{background:#daefe3;color:#00503b}.FAIL,.INVALID{background:#fce5df;color:#8c301e}.HOLD{background:#fff0c9;color:#6c4200}
+#summary{margin:15px 0 10px;font-weight:550;color:#233f42;line-height:1.45}.stats{border-block:1px solid var(--line);padding:13px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats strong{display:block;font:700 clamp(15px,1.8vw,21px) var(--mono)}.scroll{overflow:auto;max-height:248px}table{border-collapse:collapse;width:100%;text-align:left;font:13px/1.5 var(--mono)}th{font:600 12px system-ui;color:var(--muted)}td,th{border-bottom:1px solid #e4ebe7;padding:8px 8px 8px 0}#issues{max-height:170px;overflow:auto;list-style:none;padding:0;margin:0 0 13px}#issues li{font:13px/1.6 var(--mono);overflow-wrap:anywhere;padding:2px 0}#issues .error{color:#9d311f;font-weight:bold}details{margin:20px 0;background:#fff;border-radius:10px;padding:16px 22px;border:1px solid var(--line)}summary{cursor:pointer;font-weight:660}pre{overflow:auto;padding:12px 15px;background:#f0f4f2;font:14px/1.65 var(--mono)}footer{color:var(--muted);font-size:13px;padding:8px 0 38px}footer p{max-width:900px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.brand span{display:none}.hero{padding:23px 0 15px}.results{min-height:auto}section{padding:16px}.hero p{font-size:16px}textarea{height:265px}.tags{gap:8px}.stats{gap:5px}.stats strong{font-size:15px}}
+</style></head>
+<body>
+<header><nav><div class="brand">SAYOD 111<span>Transaction Intelligence</span></div><a href="https://github.com/sayod111/contract-guard" rel="noreferrer">CLI &amp; SDK on GitHub ↗</a></nav></header>
+<main>
+<div class="hero"><div class="eyebrow">Subscription testing &nbsp; / &nbsp; v1.0</div>
+<h1>Contract Guard</h1>
+<p>Would your webhook handler grant access twice? Compare each delivery with the expected subscription state, even when the final balance looks right.</p>
+<div class="tags"><span>● Runs in your browser</span><span>Free developer edition</span><span>128 events · 64 KiB per check</span></div></div>
+<div class="grid">
+<section class="editor"><div class="bar"><h2>Test fixture</h2><button id="reset">Reset example</button></div>
+<select aria-label="Example" id="sample"></select>
+<p class="hint" id="privacy">Use synthetic events only. Never paste credentials, customer data or raw webhooks.</p>
+<textarea id="source" aria-label="Synthetic JSON fixture" aria-describedby="privacy" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="65537"></textarea>
+<div class="bar"><label><input type="checkbox" id="strict"> Require all CI assertions</label><button id="run" class="primary">Run check →</button></div>
+<p class="hint">Ctrl + Enter to run. Nothing you enter is uploaded.</p></section>
+<section class="results" aria-label="Test result"><div class="bar"><h2>Reference result</h2><span id="status" class="pill">READY</span></div>
+<p id="summary" aria-live="polite">Choose an example or edit the JSON.</p>
+<div class="stats"><div><small>Access</small><strong id="access">—</strong></div><div><small>Grants</small><strong id="grants">—</strong></div><div><small>Duplicates</small><strong id="dups">—</strong></div></div>
+<h3>Delivery order</h3><div class="scroll"><table><thead><tr><th>#</th><th>Decision</th><th>Access</th><th>Grants</th><th>Renewal</th></tr></thead><tbody id="events"></tbody></table></div>
+<h3>Findings</h3><ul id="issues"></ul>
+<div class="bar"><button disabled id="save">Export evidence ↓</button><small>JSON · No raw events</small></div>
+<p class="hint">Checks your test assertions only. Signatures, payment identity and settlement are outside this test.</p></section>
+</div>
+<details><summary>Use the same check in CI</summary>
+<p>Download the <a href="https://github.com/sayod111/contract-guard/releases/tag/v1.0.0" rel="noreferrer">v1.0.0 release</a>, extract the source and run these commands from its directory with Node.js 20 or later.</p>
+<pre>node cli.mjs --example 1 &gt; fixture.json
+node cli.mjs --ci fixture.json &gt; evidence.json</pre>
+<p>Record the test handler’s access, cumulative grants and renewal decision in <code>observed</code> after each event. Set <code>expected</code> independently at <code>asOf</code>. Strict mode requires both. See the <a href="https://github.com/sayod111/contract-guard#readme" rel="noreferrer">fixture reference</a> for the rules. Hold, failure and invalid input return a nonzero exit status.</p></details>
+</main>
+<footer><p>© 2026 SAYOD 111. Free local use. No sign-up, hosted retention, payment collection, renewal or paid support. No purchase is available here. Export evidence before closing this page.</p>
+<a href="https://github.com/sayod111/contract-guard/issues/new/choose" rel="noreferrer">Report a reproducible issue or request a team workflow ↗</a> · Public channel. Share synthetic examples only.</footer>
+<script>'use strict';
+(()=>{
+// Contract Guard 1.0 — synthetic subscription traces, no network or persistence.
+// Numeric aliases are local to one fixture. No tenant, key or raw payload fields.
+const MAX_BYTES = 65536;
+const MAX_EVENTS = 128;
+const accessValues = ['ACTIVE', 'NONE', 'EXPIRED', 'REVOKED', 'HOLD'];
+const kinds = ['captured', 'refunded', 'disputed', 'failed', 'cancel_pending', 'unknown'];
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const natural = n => Number.isSafeInteger(n) && n >= 0 && !Object.is(n, -0);
+const positive = n => natural(n) && n > 0;
+const currency = v => typeof v === 'string' && /^[A-Z]{3}$/.test(v);
+const invalid = Symbol();
+const requireThat = (ok, code, event = 0) => {
+  if (!ok) throw { [invalid]: true, code, event };
+};
+
+// JSON.parse alone silently collapses duplicate keys and can round fractional
+// amounts to integers. Check the wire grammar before creating the fixture.
+function read(text) {
+  requireThat(text.length <= MAX_BYTES && new TextEncoder().encode(text).length <= MAX_BYTES, 'BYTE_LIMIT');
+  let i = 0;
+  const expect = c => requireThat(text[i++] === c, 'JSON_SYNTAX');
+  const ws = () => { while (' \r\n\t'.includes(text[i] ?? '!')) ++i; };
+  function word() {
+    const start = i;
+    expect('"');
+    while (i < text.length) {
+      const char = text[i++];
+      if (char === '"') {
+        let value;
+        try { value = JSON.parse(text.slice(start, i)); }
+        catch { requireThat(false, 'JSON_SYNTAX'); }
+        requireThat(value.length <= 32, 'STRING_LIMIT');
+        return value;
+      }
+      if (char === '\\') ++i;
+    }
+    requireThat(false, 'JSON_SYNTAX');
+  }
+  function value(depth) {
+    requireThat(depth <= 4, 'DEPTH_LIMIT');
+    ws();
+    if (text[i] === '"') return word();
+    if (text[i] === '{' || text[i] === '[') {
+      const array = text[i++] === '[';
+      const obj = array ? [] : Object.create(null);
+      const close = array ? ']' : '}';
+      ws();
+      let count = 0;
+      if (text[i] !== close) for (;;) {
+        requireThat(++count <= (array ? MAX_EVENTS : 10), array ? 'ARRAY_LIMIT' : 'FIELD_LIMIT');
+        if (array) obj.push(value(depth + 1));
+        else {
+          const key = word();
+          requireThat(!own(obj, key), 'DUPLICATE_KEY');
+          ws(); expect(':');
+          obj[key] = value(depth + 1);
+        }
+        ws();
+        if (text[i] !== ',') break;
+        ++i; ws();
+      }
+      expect(close);
+      return obj;
+    }
+    const start = i;
+    while (text[i] >= '0' && text[i] <= '9') ++i;
+    requireThat(i > start && i - start <= 16 && (i - start === 1 || text[start] !== '0') &&
+      !'.eE'.includes(text[i] ?? '!'), 'INTEGER_REQUIRED');
+    const n = Number(text.slice(start, i));
+    requireThat(natural(n), 'INTEGER_REQUIRED');
+    return n;
+  }
+  const root = value(0);
+  ws();
+  requireThat(i === text.length, 'JSON_SYNTAX');
+  return root;
+}
+
+function shape(o, required, optional = []) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
+  const proto = Object.getPrototypeOf(o);
+  if (proto !== null && proto !== Object.prototype) return false;
+  const keys = Reflect.ownKeys(o);
+  return required.every(k => own(o, k)) && keys.every(k =>
+    (required.includes(k) || optional.includes(k)) && own(Object.getOwnPropertyDescriptor(o, k), 'value'));
+}
+function validState(o) {
+  return shape(o, ['access', 'grants', 'renewal']) && accessValues.includes(o.access) &&
+    natural(o.grants) && ['OFF', 'UNSPECIFIED'].includes(o.renewal);
+}
+function check(input) {
+  const f = typeof input === 'string' ? read(input) : input;
+  requireThat(shape(f, ['version', 'price', 'currency', 'asOf', 'events'], ['observed', 'expected']), 'FIXTURE_FIELDS');
+  requireThat(f.version === 1, 'VERSION');
+  requireThat(positive(f.price) && currency(f.currency) && natural(f.asOf), 'FIXTURE_TERMS');
+  requireThat(Array.isArray(f.events) && f.events.length >= 1 && f.events.length <= MAX_EVENTS, 'EVENT_COUNT');
+  if (own(f, 'expected')) requireThat(validState(f.expected), 'EXPECTED_STATE');
+  if (own(f, 'observed')) requireThat(Array.isArray(f.observed) && f.observed.length === f.events.length, 'OBSERVED_COUNT');
+  for (let i = 0; i < f.events.length; ++i) {
+    const e = f.events[i], row = i + 1;
+    const base = ['id', 'type', 'payment', 'at'];
+    requireThat(own(f.events, i) && shape(e, base, ['amount', 'currency', 'until']) &&
+      kinds.includes(e.type) && positive(e.id) && positive(e.payment), 'EVENT_FIELDS', row);
+    requireThat(natural(e.at) && e.at <= f.asOf, 'EVENT_TIME', row);
+    if (e.type === 'captured' || e.type === 'refunded') {
+      base.push('amount', 'currency');
+      requireThat(positive(e.amount) && currency(e.currency), 'PAYMENT_FIELDS', row);
+    }
+    if (e.type === 'captured') {
+      base.push('until');
+      requireThat(positive(e.until) && e.until > e.at, 'PAID_INTERVAL', row);
+    }
+    requireThat(shape(e, base), 'EVENT_FIELDS', row);
+    if (own(f, 'observed')) requireThat(own(f.observed, i) && validState(f.observed[i]), 'OBSERVED_STATE', row);
+  }
+  return f;
+}
+
+/** Strict parser for a synthetic trace. Throws a redacted TypeError on invalid input. */
+function parseFixture(text) {
+  try {
+    requireThat(typeof text === 'string', 'TEXT_REQUIRED');
+    return check(text);
+  } catch (err) {
+    throw new TypeError(err?.[invalid] ? err.code : 'INVALID_FIXTURE');
+  }
+}
+
+function result() {
+  return {
+    version: 1, status: 'INVALID', access: 'HOLD', grants: 0, renewal: 'UNSPECIFIED',
+    counts: { events: 0, duplicates: 0, outOfOrder: 0 }, findings: [], trace: [],
+    checks: {
+      expected: 'NOT_CHECKED', observed: 'NOT_CHECKED', signature: 'NOT_CHECKED',
+      provider: 'NOT_CHECKED', identity: 'NOT_CHECKED', settlement: 'NOT_CHECKED'
+    }
+  };
+}
+
+/** Compare arrival-order observations against a conservative paid-period policy. */
+function analyze(input, { ci = false } = {}) {
+  const out = result();
+  let f;
+  try { f = check(input); }
+  catch (err) {
+    const known = err?.[invalid];
+    out.findings.push({ level: 'ERROR', code: known ? err.code : 'INVALID_FIXTURE', event: known ? err.event : 0 });
+    return out;
+  }
+  const ids = new Map(), payments = new Map(), captures = [];
+  let watermark = 0, frozen = false, grants = 0;
+  out.counts.events = f.events.length;
+  const note = (level, code, event) => out.findings.push({ level, code, event });
+  const hold = (code, event, level = 'HOLD') => { frozen = true; note(level, code, event); };
+  const orphan = p => !p.captured && (p.refunded || p.cancel_pending);
+  const held = () => frozen || Array.from(payments.values()).some(orphan);
+  let latest;
+  function snapshot(time) {
+    const renewal = latest?.cancel_pending ? 'OFF' : 'UNSPECIFIED';
+    const access = held() ? 'HOLD' : !latest ? 'NONE' : latest.refunded ? 'REVOKED'
+      : time >= latest.captured.until ? 'EXPIRED' : latest.granted ? 'ACTIVE' : 'HOLD';
+    return { access, grants, renewal };
+  }
+  function compare(actual, wanted, checkName, event) {
+    const fields = ['access', 'grants', 'renewal'];
+    const mismatch = fields.filter(k => actual[k] !== wanted[k]);
+    for (const field of mismatch) note('ERROR', (checkName + '_' + field + '_MISMATCH').toUpperCase(), event);
+    if (mismatch.length) out.checks[checkName] = 'FAIL';
+    else if (out.checks[checkName] !== 'FAIL') out.checks[checkName] = 'PASS';
+  }
+  function apply(e, row) {
+    const money = e.type === 'captured' || e.type === 'refunded';
+    const semantics = JSON.stringify([e.type, e.payment, e.at, money ? e.amount : 0,
+      money ? e.currency : '', e.type === 'captured' ? e.until : 0]);
+    if (ids.has(e.id)) {
+      if (ids.get(e.id) !== semantics) {
+        hold('MUTATED_EVENT_ID', row, 'ERROR');
+        return 'BLOCKED';
+      }
+      ++out.counts.duplicates;
+      note('INFO', 'REDELIVERY', row);
+      return 'REPLAY';
+    }
+    ids.set(e.id, semantics);
+    if (e.at < watermark) {
+      ++out.counts.outOfOrder;
+      note('INFO', 'OUT_OF_ORDER', row);
+    }
+    watermark = Math.max(watermark, e.at);
+    if (!payments.has(e.payment)) payments.set(e.payment, Object.create(null));
+    const p = payments.get(e.payment);
+    if (p[e.type]) {
+      if (p[e.type].semantics !== semantics) {
+        hold('CONFLICTING_TRANSACTION', row, 'ERROR');
+        return 'BLOCKED';
+      }
+      ++out.counts.duplicates;
+      note('INFO', 'SEMANTIC_REPLAY', row);
+      return 'REPLAY';
+    }
+    p[e.type] = { ...e, semantics, row };
+    if (money && e.currency !== f.currency) hold('CURRENCY_MISMATCH', row, 'ERROR');
+    if (money && e.amount !== f.price) {
+      if (e.type === 'refunded' && e.amount < f.price) hold('PARTIAL_REFUND', row);
+      else hold('AMOUNT_MISMATCH', row, 'ERROR');
+    }
+    if (p.captured && p.failed) hold('PAYMENT_CONFLICT', row);
+    if (e.type === 'unknown') hold('RECONCILE_UNKNOWN', row);
+    if (e.type === 'disputed') hold('RECONCILE_DISPUTE', row);
+    if (p.captured && p.refunded && p.refunded.at < p.captured.at) hold('REFUND_PRECEDES_PAYMENT', row);
+    if (p.captured && p.cancel_pending && (p.cancel_pending.at < p.captured.at ||
+      p.cancel_pending.at >= p.captured.until)) hold('CANCEL_OUTSIDE_PERIOD', row);
+    if (e.type === 'captured') {
+      if (captures.some(({ captured: c }) => e.at < c.until && c.at < e.until)) {
+        hold('OVERLAPPING_PERIODS', row, 'ERROR');
+      }
+      if (captures.some(other => (other.cancel_pending && e.at >= other.captured.until) ||
+          (p.cancel_pending && other.captured.at >= e.until))) hold('RENEWAL_AFTER_CANCEL', row);
+      captures.push(p);
+      if (!latest || e.at > latest.captured.at) latest = p;
+    }
+    if (e.type === 'cancel_pending' && p.captured && latest !== p) hold('RENEWAL_AFTER_CANCEL', row);
+    if (orphan(p)) note('INFO', 'AWAITING_CAPTURE', row);
+    if (held()) return 'HOLD';
+    if (e.type === 'refunded') return 'REVERSE_PERIOD';
+    if (e.type === 'cancel_pending') return 'KEEP_PERIOD';
+    if (e.type !== 'captured') return 'NO_GRANT';
+    if (p.refunded) return 'REVERSED';
+    if (e.until <= watermark) return 'STALE';
+    ++grants;
+    p.granted = true;
+    return 'GRANT';
+  }
+  for (const [i, e] of f.events.entries()) {
+    const event = i + 1, decision = apply(e, event);
+    const state = snapshot(watermark);
+    out.trace.push({ event, decision, ...state });
+    if (own(f, 'observed')) compare(state, f.observed[i], 'observed', event);
+  }
+  for (const p of payments.values()) {
+    if (orphan(p)) note('HOLD', 'MISSING_CAPTURE', (p.refunded || p.cancel_pending).row);
+  }
+  Object.assign(out, snapshot(f.asOf));
+  if (out.access === 'HOLD' && !held()) note('HOLD', 'MISSED_GRANT_REVIEW', 0);
+  if (own(f, 'expected')) compare(out, f.expected, 'expected', 0);
+  if (ci && !own(f, 'expected')) note('ERROR', 'CI_REQUIRES_EXPECTED', 0);
+  if (ci && !own(f, 'observed')) note('ERROR', 'CI_REQUIRES_OBSERVED', 0);
+  out.status = out.findings.some(x => x.level === 'ERROR') ? 'FAIL'
+    : out.findings.some(x => x.level === 'HOLD') ? 'HOLD' : 'PASS';
+  return out;
+}
+
+const first = { id: 1, type: 'captured', payment: 1, at: 1, until: 31, amount: 2500, currency: 'GBP' };
+const cancel = { id: 2, type: 'cancel_pending', payment: 1, at: 10 };
+const once = { access: 'ACTIVE', grants: 1, renewal: 'UNSPECIFIED' };
+const terms = { version: 1, asOf: 20, price: 2500, currency: 'GBP' };
+const examples = [
+  { name: 'Cancellation preserves paid access', input: {
+    ...terms, events: [{ ...first }, { ...cancel }],
+    observed: [{ ...once }, { ...once, renewal: 'OFF' }], expected: { ...once, renewal: 'OFF' }
+  } },
+  { name: 'Catch a duplicate grant in a handler', input: {
+    ...terms, events: [{ ...first }, { ...first, id: 2 }],
+    observed: [{ ...once }, { ...once, grants: 2 }], expected: { ...once }
+  } },
+  { name: 'Refund delivered before capture', input: {
+    ...terms, events: [{ id: 2, payment: 1, at: 10, type: 'refunded', amount: 2500, currency: 'GBP' }, { ...first }],
+    expected: { access: 'REVOKED', grants: 0, renewal: 'UNSPECIFIED' }
+  } },
+  { name: 'Unknown renewal outcome', input: {
+    ...terms, asOf: 34, events: [{ ...first }, { id: 2, payment: 2, at: 31, type: 'unknown' }]
+  } }
+];
+
+const $=id=>document.getElementById(id);
+let report;
+const set=(id,value)=>{$(id).textContent=value};
+function clearResult(){
+ report=null;
+ $('events').replaceChildren(); $('issues').replaceChildren();
+ $('save').disabled=true;
+ for(const k of ['access','grants','dups'])set(k,'—');
+ set('status','EDITED');$('status').className='pill';
+ set('summary','Run the check again to evaluate these changes.');
+}
+function run(){
+ clearResult();
+ report=analyze($('source').value,{ci:$('strict').checked});
+ const {status,counts,checks,findings,trace}=report;
+ set('status',status);$('status').className='pill '+status;
+ const code=findings.find(x=>x.level==='ERROR')?.code;
+ const message=code==='OBSERVED_GRANTS_MISMATCH'&&counts.duplicates>0?
+ 'A handler grant count differs after a duplicate delivery. Compare the observed count with the reference trace.' :
+ status==='PASS'?(checks.observed==='PASS'&&checks.expected==='PASS'?'Both the handler snapshots and final expectation match.':'Policy check passed with partial assertions. Enable strict CI to require both snapshots and a final expectation.'):
+ status==='HOLD'?'The evidence is incomplete or disputed. Reconcile before granting access or retrying.':
+ status==='INVALID'?'This fixture is outside the input contract. Check field names, types and limits.':
+ 'The fixture fails a contract check. Review the first mismatch before shipping.';
+ set('summary',message);
+ if(status!=='INVALID'){set('access',report.access);set('grants',report.grants);set('dups',counts.duplicates)}
+ for(const row of trace){
+  const tr=document.createElement('tr');
+  for(const key of ['event','decision','access','grants','renewal']){
+   const td=document.createElement('td');td.textContent=row[key];tr.append(td);
+  }
+  $('events').append(tr);
+ }
+ const note=(msg,bad=false)=>{const li=document.createElement('li');li.textContent=msg;if(bad)li.className='error';$('issues').append(li)};
+ for(const f of findings)note((f.event?'#'+f.event:'Fixture')+' · '+f.code,f.level!=='INFO');
+ if(status!=='INVALID')note('Trace '+checks.observed+'  /  Final '+checks.expected);
+ $('save').disabled=false;
+}
+function loadExample(){
+ const ex=examples[Number($('sample').value)];
+ $('source').value=JSON.stringify(ex.input,null,2);
+ $('source').scrollTop=0;
+ run();
+}
+for(const [id,ex] of examples.entries()) $('sample').add(new Option(ex.name,String(id)));
+$('sample').value='1';
+$('sample').onchange=loadExample;
+$('source').oninput=clearResult;
+$('source').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}};
+$('run').onclick=run;$('reset').onclick=loadExample;
+$('strict').onchange=run;
+$('save').onclick=()=>{
+ if(!report)return;
+ const link=document.createElement('a');
+ link.download='contract-guard-v1-'+report.status.toLowerCase()+'.json';
+ const data=JSON.stringify(report,null,2)+'\n';
+ link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+loadExample();
+})();</script>
+</body></html>
