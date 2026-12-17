@@ -111,3 +111,20 @@ The tests run synthetic traces through the SDK and CLI. They require no network 
 ## Request a team workflow
 
 If a release repeatedly needs regression comparisons, [request a workflow](https://github.com/sayod111/contract-guard/issues/new/choose) with the synthetic scenario, check frequency and acceptance condition. This is a public, nonbinding product request. Never include customer information, raw requests, account details, credentials or incident logs. There is no checkout, paid support or automatic subscription.
+
+## GitHub integration
+
+[Try the browser edition](https://sayod111-contract-guard.netlify.app/) without an install. The v1.0.0 ZIP contains the CLI, SDK and HTML. The GitHub Action is an additional integration on the main branch. Pin the reviewed integration commit from its release notes, not v1.0.0, when using it in your own workflow.
+
+After checking out a trusted, stationary workspace, add a step to an existing Linux job with Bash and Node 20+. Replace FULL_REVIEWED_ACTION_SHA with the full integration commit before use. Only use runners and minutes your organization permits.
+
+```yaml
+- name: Verify subscription access decisions
+  uses: sayod111/contract-guard@FULL_REVIEWED_ACTION_SHA
+  with:
+    fixture: fixtures/subscription.json
+```
+
+Use the example fixture above. The input must be a regular unlinked JSON file inside the workspace, with simple relative path components starting with a letter, digit or underscore. No paths through symlinks. The action checks in strict mode. It reports a verdict and up to 12 finding codes in the job summary and blocks on every non-PASS result. No write permission or product account required. For a real regression check, supply observed decisions from your own isolated test handler. Never use this tool to grant or deny real access.
+
+Public workflow requests can be automatically grouped by the selections in the form. Only the current open issue is authoritative. This creates no order, subscription or sales response. Do not share private details.

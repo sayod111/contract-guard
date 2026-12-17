@@ -1,0 +1,58 @@
+name: Contract Guard
+run-name: Contract Guard / ${{ github.event_name }} / ${{ github.event.issue.number || github.sha }}
+on:
+  push:
+    branches: [main]
+    paths: ['action.yml', 'ci.mjs', 'intake.mjs', 'guard.mjs', '.github/workflows/guard.yml']
+  issues:
+    types: [opened, edited, reopened, closed]
+permissions: {}
+concurrency:
+  group: contract-guard-${{ github.event.issue.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository_id == '1501175700' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Read only the public default-branch revision
+        shell: bash
+        run: |
+          set -eu
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          if [ "$(date -u +%s)" -ge "$(date -u -d '2027-01-10T14:02:17Z' +%s)" ]; then
+            echo "Authority review required. Registration remains in GitHub Issues."
+            exit 1
+          fi
+          git init -q
+          git fetch -q --no-tags --depth=1 https://github.com/sayod111/contract-guard.git "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Classify without sending or writing to the issue
+        if: github.event_name == 'issues'
+        run: node intake.mjs
+      - name: Build a synthetic fixture for the local action
+        if: github.event_name == 'push'
+        run: node cli.mjs --example 1 > cancellation.json
+      - name: Confirm paid access survives cancellation
+        id: subscription
+        if: github.event_name == 'push'
+        uses: ./
+        with:
+          fixture: cancellation.json
+      - name: Reject a double grant even with a matching final state
+        if: github.event_name == 'push'
+        env:
+          ACCEPTED: ${{ steps.subscription.outputs.verdict }}
+          CONTRACT_GUARD_FIXTURE: replay.json
+        run: |
+          set -eu
+          test "$ACCEPTED" = PASS
+          node cli.mjs --example 2 > replay.json
+          unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY
+          rc=0
+          node ci.mjs > verdict.txt || rc=$?
+          test "$rc" = 1
+          grep -Fq OBSERVED_GRANTS_MISMATCH verdict.txt
+          grep -Fq 'Trace FAIL / Final PASS' verdict.txt
